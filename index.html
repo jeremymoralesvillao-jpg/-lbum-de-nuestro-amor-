@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jeremy & Mayte 🐾👒 Álbum Michi Pirata</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap');
 
@@ -51,6 +52,28 @@
       opacity: 0.45;
       pointer-events: none;
       z-index: -2;
+    }
+
+    /* ========== IMAGEN "TE AMO HOY Y SIEMPRE" DE FONDO EN UN LADO ========== */
+    .fondo-te-amo {
+      position: fixed;
+      top: 18px;
+      right: 16px;
+      width: 210px;
+      max-width: 26vw;
+      opacity: 0.45;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @media (max-width: 900px) {
+      .fondo-te-amo {
+        width: 115px;
+        top: 12px;
+        right: 8px;
+        opacity: 0.3;
+      }
     }
 
     /* ========== LUFFY GRANDE A LOS LADOS ========== */
@@ -523,6 +546,9 @@
 </head>
 <body>
 
+  <!-- IMAGEN "TE AMO HOY Y SIEMPRE" DE FONDO -->
+  <img src="Fotos/descargar.jpg" class="fondo-te-amo" alt="Te amo hoy y siempre" />
+
   <!-- LUFFY GRANDE A LA IZQUIERDA -->
   <svg class="side-luffy left" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg">
     <ellipse cx="110" cy="305" rx="68" ry="12" fill="rgba(0,0,0,0.08)"/>
@@ -636,28 +662,28 @@
   </div>
 
   <script>
-    // TUS FOTOS Y VIDEOS FIJOS (se ven en GitHub para todos)
+    // CONEXIÓN A TU PROYECTO DE SUPABASE
+    const SUPABASE_URL = 'https://ozigsakbefttbpoqkxoh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_BTLjtQcGfex3O-qsIfCizg_1br7Rstm';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // TUS FOTOS Y VIDEOS FIJOS (carpeta Fotos con F mayúscula)
     const recuerdosFijos = [
       {
-        src: 'fotos/foto1.jpeg',
+        src: 'Fotos/foto1.jpeg',
         tipo: 'imagen',
         titulo: 'Paseandooo',
         fecha: '2026-12-16',
         nota: ''
       },
       {
-        src: 'fotos/video1.mp4',
+        src: 'Fotos/video1.mp4',
         tipo: 'video',
         titulo: 'grabando un tik tok JAJAJ',
         fecha: '2026-12-10',
         nota: 'amameeeeee suavecito'
       }
     ];
-
-    const DB_NAME = 'AlbumMichiDB';
-    const STORE_NAME = 'recuerdos';
-    const DB_VERSION = 1;
-    let db = null;
 
     const gallery = document.getElementById('gallery');
     const mediaForm = document.getElementById('mediaForm');
@@ -678,23 +704,6 @@
       <span class="holder-hand left"></span>
       <span class="holder-hand right"></span>
     `;
-
-    function initDB() {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = (e) => {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains(STORE_NAME)) {
-            database.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-          }
-        };
-        request.onsuccess = (e) => {
-          db = e.target.result;
-          resolve(db);
-        };
-        request.onerror = (e) => reject(e.target.error);
-      });
-    }
 
     const pawEmojis = ['🐾', '🐱', '👒', '⭐', '💛', '💕', '✨'];
     document.addEventListener('click', (e) => {
@@ -728,112 +737,129 @@
       uploadCard.classList.toggle('active');
     }
 
-    function renderGallery() {
-      if (!db) return;
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.getAll();
+    async function renderGallery() {
+      gallery.innerHTML = '<div class="empty-state"><span class="big-cat">🐾</span><p>Cargando recuerdos...</p></div>';
 
-      req.onsuccess = () => {
-        const subidos = req.result.reverse().map(item => ({
+      let subidos = [];
+      const { data, error } = await db
+        .from('recuerdos')
+        .select('*')
+        .order('id', { ascending: false });
+
+      if (!error && data) {
+        subidos = data.map(item => ({
           id: item.id,
-          url: URL.createObjectURL(item.file),
-          isVideo: item.mimeType && item.mimeType.startsWith('video/'),
-          title: item.title,
-          date: item.date,
-          note: item.note,
-          esFijo: false
-        }));
-
-        const fijos = recuerdosFijos.map(item => ({
-          url: item.src,
+          url: item.url,
           isVideo: item.tipo === 'video',
           title: item.titulo,
           date: item.fecha,
           note: item.nota,
-          esFijo: true
+          esFijo: false
         }));
+      }
 
-        const items = [...subidos, ...fijos];
-        gallery.innerHTML = '';
+      const fijos = recuerdosFijos.map(item => ({
+        url: item.src,
+        isVideo: item.tipo === 'video',
+        title: item.titulo,
+        date: item.fecha,
+        note: item.nota,
+        esFijo: true
+      }));
 
-        if (items.length === 0) {
-          gallery.innerHTML = `
-            <div class="empty-state">
-              <span class="big-cat">😺👒</span>
-              <h3>¡Aún no hay tesoros aquí!</h3>
-              <p style="margin-top: 6px; color: #7d6875;">Presiona <strong>"Subir Foto o Video"</strong> para empezar su aventura.</p>
-            </div>
-          `;
-          return;
-        }
+      const items = [...subidos, ...fijos];
+      gallery.innerHTML = '';
 
-        items.forEach((item) => {
-          const card = document.createElement('article');
-          card.className = 'polaroid';
-          card.innerHTML = `
-            ${miniLuffySVG}
-            ${!item.esFijo ? `<button class="delete-btn" title="Eliminar recuerdo" onclick="deleteItem(event, ${item.id})">🗑️</button>` : ''}
-            <div class="media-wrapper">
-              ${item.isVideo
-                ? `<video src="${item.url}" muted preload="metadata"></video><span class="video-badge">🎥 Video</span>`
-                : `<img src="${item.url}" alt="${item.title}" />`
-              }
-            </div>
-            <div class="polaroid-info">
-              <div class="polaroid-title">${item.title}</div>
-              ${item.date ? `<div class="polaroid-date">📅 ${item.date}</div>` : ''}
-              ${item.note ? `<p class="polaroid-note">${item.note}</p>` : ''}
-            </div>
-          `;
-          card.addEventListener('click', () => openModal(item, item.url, item.isVideo));
-          gallery.appendChild(card);
-        });
-      };
+      if (items.length === 0) {
+        gallery.innerHTML = `
+          <div class="empty-state">
+            <span class="big-cat">😺👒</span>
+            <h3>¡Aún no hay tesoros aquí!</h3>
+            <p style="margin-top: 6px; color: #7d6875;">Presiona <strong>"Subir Foto o Video"</strong> para empezar su aventura.</p>
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'polaroid';
+        card.innerHTML = `
+          ${miniLuffySVG}
+          ${!item.esFijo ? `<button class="delete-btn" title="Eliminar recuerdo" onclick="deleteItem(event, ${item.id})">🗑️</button>` : ''}
+          <div class="media-wrapper">
+            ${item.isVideo
+              ? `<video src="${item.url}" muted preload="metadata"></video><span class="video-badge">🎥 Video</span>`
+              : `<img src="${item.url}" alt="${item.title}" />`
+            }
+          </div>
+          <div class="polaroid-info">
+            <div class="polaroid-title">${item.title}</div>
+            ${item.date ? `<div class="polaroid-date">📅 ${item.date}</div>` : ''}
+            ${item.note ? `<p class="polaroid-note">${item.note}</p>` : ''}
+          </div>
+        `;
+        card.addEventListener('click', () => openModal(item, item.url, item.isVideo));
+        gallery.appendChild(card);
+      });
     }
 
-    mediaForm.addEventListener('submit', (e) => {
+    mediaForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const file = document.getElementById('mediaInput').files[0];
-      if (!file || !db) return;
+      if (!file) return;
 
       saveBtn.disabled = true;
-      saveBtn.textContent = 'Guardando... 🐾';
+      saveBtn.textContent = 'Subiendo a la nube... 🐾';
 
-      const newItem = {
-        file: file,
-        mimeType: file.type,
-        title: document.getElementById('titleInput').value.trim(),
-        date: document.getElementById('dateInput').value,
-        note: document.getElementById('noteInput').value.trim()
-      };
+      try {
+        const extension = file.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${extension}`;
 
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.add(newItem);
+        // 1. Subir archivo al bucket "recuerdos"
+        const { error: uploadError } = await db.storage
+          .from('recuerdos')
+          .upload(fileName, file);
 
-      req.onsuccess = () => {
+        if (uploadError) throw uploadError;
+
+        // 2. Obtener URL pública
+        const { data: publicUrlData } = db.storage
+          .from('recuerdos')
+          .getPublicUrl(fileName);
+
+        // 3. Guardar datos en la tabla "recuerdos"
+        const { error: insertError } = await db.from('recuerdos').insert([{
+          url: publicUrlData.publicUrl,
+          tipo: file.type.startsWith('video/') ? 'video' : 'imagen',
+          titulo: document.getElementById('titleInput').value.trim(),
+          fecha: document.getElementById('dateInput').value,
+          nota: document.getElementById('noteInput').value.trim()
+        }]);
+
+        if (insertError) throw insertError;
+
         mediaForm.reset();
         uploadCard.classList.remove('active');
-        saveBtn.disabled = false;
-        saveBtn.textContent = 'Guardar en el álbum ✨';
-        renderGallery();
+        await renderGallery();
         triggerCatRain();
-      };
-
-      req.onerror = () => {
-        alert('Hubo un problema al guardar el archivo. Prueba con uno un poco más ligero.');
+      } catch (err) {
+        alert('Error al subir: ' + (err.message || err));
+      } finally {
         saveBtn.disabled = false;
         saveBtn.textContent = 'Guardar en el álbum ✨';
-      };
+      }
     });
 
-    function deleteItem(event, id) {
+    async function deleteItem(event, id) {
       event.stopPropagation();
       if (!confirm('¿Seguro que quieres quitar este recuerdo del álbum?')) return;
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(id);
-      tx.oncomplete = () => renderGallery();
+      const { error } = await db.from('recuerdos').delete().eq('id', id);
+      if (error) {
+        alert('No se pudo eliminar: ' + error.message);
+        return;
+      }
+      renderGallery();
     }
 
     function openModal(item, url, isVideo) {
@@ -865,7 +891,7 @@
       document.getElementById('mediaModal').classList.remove('active');
     }
 
-    initDB().then(() => renderGallery());
+    renderGallery();
   </script>
 </body>
 </html>
