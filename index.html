@@ -547,7 +547,7 @@
 <body>
 
   <!-- IMAGEN "TE AMO HOY Y SIEMPRE" DE FONDO -->
-  <img src="Fotos/descargar.jpg" class="fondo-te-amo" alt="Te amo hoy y siempre" />
+  <img src="Fotos/descargar.png" class="fondo-te-amo" alt="Te amo hoy y siempre" />
 
   <!-- LUFFY GRANDE A LA IZQUIERDA -->
   <svg class="side-luffy left" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg">
@@ -729,6 +729,7 @@
       const { data, error } = await db
         .from('recuerdos')
         .select('*')
+        .order('fecha', { ascending: false })
         .order('id', { ascending: false });
 
       if (!error && data) {
