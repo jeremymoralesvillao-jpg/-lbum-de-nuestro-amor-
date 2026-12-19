@@ -667,23 +667,8 @@
     const SUPABASE_KEY = 'sb_publishable_BTLjtQcGfex3O-qsIfCizg_1br7Rstm';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // TUS FOTOS Y VIDEOS FIJOS (carpeta Fotos con F mayúscula)
-    const recuerdosFijos = [
-      {
-        src: 'Fotos/foto1.jpeg',
-        tipo: 'imagen',
-        titulo: 'Paseandooo',
-        fecha: '2026-12-16',
-        nota: ''
-      },
-      {
-        src: 'Fotos/video1.mp4',
-        tipo: 'video',
-        titulo: 'grabando un tik tok JAJAJ',
-        fecha: '2026-12-10',
-        nota: 'amameeeeee suavecito'
-      }
-    ];
+    // SIN FOTOS FIJAS (todo se carga directo desde Supabase)
+    const recuerdosFijos = [];
 
     const gallery = document.getElementById('gallery');
     const mediaForm = document.getElementById('mediaForm');
